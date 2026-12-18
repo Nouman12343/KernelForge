@@ -1,0 +1,15 @@
+@"
+build/
+*-Build/
+*.o
+*.obj
+*.user
+*.user.*
+*.qmake.stash
+Makefile*
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+*.exe
+*.app
+"@ | Set-Content -Path .gitignore -Encoding UTF8

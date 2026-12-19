@@ -89,6 +89,10 @@ MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCo
     return res;
 }
 
-std::vector<int> beladyCurve(const std::vector<int> &, int) {
-    return {};
+std::vector<int> beladyCurve(const std::vector<int> &refs, int maxFrames) {
+    std::vector<int> curve;
+    for (int f = 1; f <= maxFrames; f++) {
+        curve.push_back(simulatePages(PageAlgo::FIFO, refs, f).faults);
+    }
+    return curve;
 }

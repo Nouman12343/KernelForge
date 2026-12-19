@@ -1,7 +1,7 @@
 #include "memory.h"
 
 // TEMPORARY placeholders, replaced step by step
-MemResult simulatePages(PageAlgo, const std::vector<int> &refs, int frameCount) {
+MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCount) {
     MemResult res;
     if (frameCount <= 0) {
         return res;
@@ -10,6 +10,7 @@ MemResult simulatePages(PageAlgo, const std::vector<int> &refs, int frameCount) 
     // FIFO for now; LRU, Clock and Optimal come in later steps
     std::vector<int> frames(frameCount, -1); // -1 means the frame is empty
     int nextReplacementIndex = 0; // FIFO: Rotating index
+    std::vector<int> lastUsed(frameCount, -1); // LRU: Last used time for each frame
     
     for (int i = 0; i < static_cast<int>(refs.size()); i++) {
         int ref = refs[i];
@@ -25,6 +26,7 @@ MemResult simulatePages(PageAlgo, const std::vector<int> &refs, int frameCount) 
         }
 
         if (hitIdx != -1) {
+            lastUsed[hitIdx] = i;
             step.fault = false;
             step.replacedIndex = -1;
             ++res.hits;
@@ -33,8 +35,16 @@ MemResult simulatePages(PageAlgo, const std::vector<int> &refs, int frameCount) 
             if (algo == PageAlgo::FIFO) {
                 replacementIndex = nextReplacementIndex;
                 nextReplacementIndex = (nextReplacementIndex + 1) % frameCount;
+            } else if (algo == PageAlgo::LRU) {
+                // Smallest last = Used longest ago (empty frames are -1)
+                for (int f = 1; f < frameCount; f++) {
+                    if (lastUsed[f] < lastUsed[replacementIndex]) {
+                        replacementIndex = f;
+                    }
+                }
             }
             frames[replacementIndex] = ref;
+            lastUsed[replacementIndex] = i;
             step.fault = true;
             step.replacedIndex = replacementIndex;
             ++res.faults;

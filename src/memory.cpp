@@ -11,6 +11,8 @@ MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCo
     std::vector<int> frames(frameCount, -1); // -1 means the frame is empty
     int nextReplacementIndex = 0; // FIFO: Rotating index
     std::vector<int> lastUsed(frameCount, -1); // LRU: Last used time for each frame
+    std::vector<int> refBit(frameCount, 0); // Clock: One second-chance bit per frame
+    int hand = 0; // Clock: The hand position
     
     for (int i = 0; i < static_cast<int>(refs.size()); i++) {
         int ref = refs[i];
@@ -27,6 +29,7 @@ MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCo
 
         if (hitIdx != -1) {
             lastUsed[hitIdx] = i;
+            refBit[hitIdx] = 1;
             step.fault = false;
             step.replacedIndex = -1;
             ++res.hits;
@@ -42,6 +45,14 @@ MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCo
                         replacementIndex = f;
                     }
                 }
+            } else if (algo == PageAlgo::Clock) {
+                // Skip frames with bit 1 set, clearing them.
+                while (refBit[hand] == 1) {
+                    refBit[hand] = 0;
+                    hand = (hand + 1) % frameCount;
+                }
+                replacementIndex = hand;
+                hand = (hand + 1) % frameCount;
             } else {
                 // Optimal: Replace the page used farthest in the future
                 int farthest = -1;
@@ -65,6 +76,7 @@ MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCo
             }
             frames[replacementIndex] = ref;
             lastUsed[replacementIndex] = i;
+            refBit[replacementIndex] = 1;
             step.fault = true;
             step.replacedIndex = replacementIndex;
             ++res.faults;

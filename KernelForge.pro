@@ -1,0 +1,22 @@
+QT += core gui widgets
+CONFIG += c++17
+
+TARGET = KernelForge
+TEMPLATE = app
+
+SOURCES += \
+    src/main.cpp \
+    src/memory.cpp \
+    src/memorypage.cpp \
+    src/scheduler.cpp \
+    src/schedulerpage.cpp \
+    src/shell.cpp \
+    src/terminalpage.cpp
+
+HEADERS += \
+    src/gantt.h \
+    src/memory.h \
+    src/pages.h \
+    src/scheduler.h \
+    src/shell.h \
+    src/ui.h

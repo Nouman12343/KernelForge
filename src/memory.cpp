@@ -42,6 +42,26 @@ MemResult simulatePages(PageAlgo algo, const std::vector<int> &refs, int frameCo
                         replacementIndex = f;
                     }
                 }
+            } else {
+                // Optimal: Replace the page used farthest in the future
+                int farthest = -1;
+                for (int f = 0; f < frameCount; f++) {
+                    if (frames[f] == -1) {
+                        replacementIndex = f; // Empty frame found, use it
+                        break;
+                    }
+                    int next = static_cast<int>(refs.size());
+                    for (int j = i + 1; j < static_cast<int>(refs.size()); j++) {
+                        if (refs[j] == frames[f]) {
+                            next = j;
+                            break;
+                        }
+                    }
+                    if (next > farthest) {
+                        farthest = next;
+                        replacementIndex = f;
+                    }
+                }
             }
             frames[replacementIndex] = ref;
             lastUsed[replacementIndex] = i;

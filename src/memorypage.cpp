@@ -10,8 +10,75 @@
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QColor>
+#include <QPainter>
+#include <algorithm>
 #include <memory>
 #include <vector>
+
+// Simple line chart: FIFO page faults against the number of frames
+class BeladyChart : public QWidget {
+public: 
+    std::vector<int> data; // data[i] = faults with (i + 1) frames
+
+    explicit BeladyChart(QWidget *parent = nullptr) : QWidget(parent) {
+        setMinimumHeight(220);
+    }
+protected:
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.fillRect(rect(), QColor(30, 30, 30));
+
+        if (data.empty()) {
+            p.setPen(QColor(150, 150, 150));
+            p.drawText(rect(), Qt::AlignCenter, "Press Belady Check");
+            return;
+        }
+
+        const int left = 50, right = 20, top = 35, bottom = 35;
+        const int w = width() - left - right;
+        const int h = height() - top - bottom;
+        const int n = static_cast<int>(data.size());
+        const int maxV = std::max(1, *std::max_element(data.begin(), data.end()));
+        
+        auto px = [&](int i) {
+            return left + (n > 1 ? i * w / (n - 1) : w / 2);
+        };
+
+        auto py = [&](int v) {
+            return top + h - v * h / maxV;
+        };
+
+        // Title and axes
+        p.setPen(Qt::white);
+        p.drawText(left, 20, "FIFO page faults vs number of frames (red = faults increased)");
+        p.setPen(QColor(120, 120, 120));
+        p.drawLine(left, top, left, top + h);
+        p.drawLine(left, top + h, left + w, top + h);
+        p.drawText(5, top + 5, QString::number(maxV));
+        p.drawText(5, top + h, "0");
+
+        // Lines between points (Red where faults went up)
+        for (int i = 1; i < n; i++) {
+            bool rise = data[i] > data[i - 1];
+            p.setPen(QPen(rise ? QColor(230, 90, 90) : QColor(90, 160, 230), 2));
+            p.drawLine(px(i - 1), py(data[i - 1]), px(i), py(data[i]));
+        }
+
+        // Points, values and frame numbers
+        for (int i = 0; i < n; i++) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(Qt::white);
+            p.drawEllipse(QPoint(px(i), py(data[i])), 4, 4);
+            p.setPen(Qt::white);
+            p.drawText(px(i) - 6, py(data[i]) - 8, QString::number(data[i]));
+            p.drawText(px(i) - 4, top + h + 18, QString::number(i + 1));      
+        }
+        p.setPen(QColor(150, 150, 150));
+        p.drawText(left + w / 2 - 25, top + h + 32, "Frames");
+    }
+
+};
 
 QWidget *createMemoryPage() {
     QWidget *page = new QWidget;
@@ -27,6 +94,7 @@ QWidget *createMemoryPage() {
     algoBox->addItems({"FIFO", "LRU", "Optimal", "Clock"});
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *nextButton = new QPushButton("Next");
+    QPushButton *beladyButton = new QPushButton("Belady Check");
 
     topLayout->addWidget(new QLabel("Pages:"));
     topLayout->addWidget(refsEdit, 1);
@@ -35,6 +103,7 @@ QWidget *createMemoryPage() {
     topLayout->addWidget(algoBox);
     topLayout->addWidget(runButton);
     topLayout->addWidget(nextButton);
+    topLayout->addWidget(beladyButton);
 
     QLabel *result = new QLabel("Press 'Run' to simulate page replacement.");
     QTableWidget *table = new QTableWidget;
@@ -43,6 +112,8 @@ QWidget *createMemoryPage() {
     layout->addLayout(topLayout);
     layout->addWidget(result);
     layout->addWidget(table, 1);
+    BeladyChart *chart = new BeladyChart;
+    layout->addWidget(chart);
 
     auto currentrefs = std::make_shared<MemResult>();
     auto shown = std::make_shared<int>(0);
@@ -124,6 +195,17 @@ QWidget *createMemoryPage() {
         }
         (*shown)++;
         draw(*shown);
+    });
+
+    // Belady Check: FIFO faults for 1..10 frames, drawn as a chart
+    QObject::connect(beladyButton, &QPushButton::clicked, page, [=]() {
+        std::vector<int> refs;
+        const QStringList refStrings = refsEdit->text().split(' ', Qt::SkipEmptyParts);
+        for (const QString &refStr : refStrings) {
+            refs.push_back(refStr.toInt());
+        }
+        chart->data = beladyCurve(refs, 10);
+        chart->update();
     });
 
     return page;

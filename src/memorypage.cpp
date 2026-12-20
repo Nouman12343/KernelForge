@@ -26,6 +26,7 @@ QWidget *createMemoryPage() {
     QComboBox *algoBox = new QComboBox;
     algoBox->addItems({"FIFO", "LRU", "Optimal", "Clock"});
     QPushButton *runButton = new QPushButton("Run");
+    QPushButton *nextButton = new QPushButton("Next");
 
     topLayout->addWidget(new QLabel("Pages:"));
     topLayout->addWidget(refsEdit, 1);
@@ -33,6 +34,7 @@ QWidget *createMemoryPage() {
     topLayout->addWidget(framesBox);
     topLayout->addWidget(algoBox);
     topLayout->addWidget(runButton);
+    topLayout->addWidget(nextButton);
 
     QLabel *result = new QLabel("Press 'Run' to simulate page replacement.");
     QTableWidget *table = new QTableWidget;
@@ -107,6 +109,20 @@ QWidget *createMemoryPage() {
     QObject::connect(runButton, &QPushButton::clicked, page, [=]() {
         simulate();
         *shown = static_cast<int>(currentrefs->steps.size());
+        draw(*shown);
+    });
+
+    // Next: Reveal one more reference; start over after the last one.
+    QObject::connect(nextButton, &QPushButton::clicked, page, [=]() {
+        if (currentrefs->steps.empty() || *shown >= static_cast<int>(currentrefs->steps.size())) {
+            simulate();
+            *shown = 0;
+        }
+        if (currentrefs->steps.empty()) {
+            draw(0);
+            return;
+        }
+        (*shown)++;
         draw(*shown);
     });
 

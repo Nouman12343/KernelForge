@@ -62,4 +62,11 @@ void ShellRunner::start(const QString &command) {
     proc->start("sh", {"-c", command});
 #endif
 }
-void ShellRunner::cancel() {}
+void ShellRunner::cancel() {
+    if (!isRunning()) return;
+#ifdef Q_OS_WIN 
+    QProcess::execute("taskkill", {"/F", "/T", "/PID", QString::number(proc->processId())});
+#else   
+    proc->kill();
+#endif
+}

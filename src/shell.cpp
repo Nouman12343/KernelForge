@@ -27,5 +27,15 @@ bool ShellRunner::isRunning() const {
 }
 
 // TEMPORARY empty versions, replaced in the next steps
-void ShellRunner::start(const QString &) {}
+void ShellRunner::start(const QString &command) {
+    if (isRunning()) {
+        return;
+    }
+    proc->setWorkingDirectory(workingDir);
+#ifdef Q_OS_WIN
+    proc->start("cmd", {"/c", command});
+#else
+    proc->start("sh", {"-c", command});
+#endif
+} 
 void ShellRunner::cancel() {}

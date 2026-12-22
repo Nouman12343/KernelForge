@@ -25,10 +25,12 @@ QWidget *createTerminalPage() {
     QLineEdit *input = new QLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
     QPushButton *runButton = new QPushButton("Run");
+    QPushButton *cancelButton = new QPushButton("Cancel");
 
     inputRow->addWidget(new QLabel(">"));
     inputRow->addWidget(input, 1);
     inputRow->addWidget(runButton);
+    inputRow->addWidget(cancelButton);
 
     root->addWidget(output, 1);
     root->addLayout(inputRow);
@@ -62,6 +64,13 @@ QWidget *createTerminalPage() {
 
     QObject::connect(input, &QLineEdit::returnPressed, page, submit);
     QObject::connect(runButton, &QPushButton::clicked, page, submit);
+    QObject::connect(cancelButton, &QPushButton::clicked, page, [=]() {
+        if (shell->isRunning()) {
+            shell->cancel();
+        } else {
+            append("\n[nothing to cancel]\n");
+        }
+    });
 
     return page;
 }

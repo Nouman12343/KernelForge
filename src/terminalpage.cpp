@@ -1,6 +1,8 @@
 #include "pages.h"
 #include "shell.h"
 #include <QVBoxLayout>
+#include <QKeyEvent>
+#include <QStringList>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
 #include <QLineEdit>
@@ -9,7 +11,39 @@
 #include <QFontDatabase>
 #include <QTextCursor>
 
-// TEMPORARY stub, replaced in the terminal page step
+// An input box that remembers previous commands, which you can browse using the Up and Down arrow keys.
+class HistoryLineEdit : public QLineEdit {
+public:
+    void remember(const QString &cmd) {
+        if (history.isEmpty() || history.last() != cmd) {
+            history << cmd;
+        }
+        pos = history.size(); // One past the newest = Empty line
+    }
+protected:
+    void keyPressEvent(QKeyEvent *e) override {
+        if (e->key() == Qt::Key_Up) {
+            if (pos > 0) {
+                pos--;
+                setText(history[pos]);
+            }
+        } else if (e->key() == Qt::Key_Down) {
+            if (pos < history.size() - 1) {
+                pos++;
+                setText(history[pos]);
+            } else {
+                pos = history.size();
+                clear();
+            }
+        } else {
+            QLineEdit::keyPressEvent(e);
+        }
+    }
+private: 
+    QStringList history;
+    int pos = 0;
+};
+ 
 QWidget *createTerminalPage() {
     QWidget *page = new QWidget;
     QVBoxLayout *root = new QVBoxLayout(page);
@@ -22,7 +56,7 @@ QWidget *createTerminalPage() {
 
     // Input row
     QHBoxLayout *inputRow = new QHBoxLayout;
-    QLineEdit *input = new QLineEdit;
+    HistoryLineEdit *input = new HistoryLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *cancelButton = new QPushButton("Cancel");
@@ -58,6 +92,7 @@ QWidget *createTerminalPage() {
             return;
         }
         append("\n> " + cmd + "\n");
+        input->remember(cmd);
         input->clear();
         shell->start(cmd);
     };

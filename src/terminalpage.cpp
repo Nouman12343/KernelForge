@@ -2,6 +2,8 @@
 #include "shell.h"
 #include <QVBoxLayout>
 #include <QKeyEvent>
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QStringList>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
@@ -51,8 +53,10 @@ QWidget *createTerminalPage() {
     // Header row: Title and buttons
     QHBoxLayout *header = new QHBoxLayout;
     QPushButton *clearButton = new QPushButton("Clear");
+    QPushButton *copyButton = new QPushButton("Copy");
     header->addWidget(new QLabel("Command Prompt"));
     header->addStretch(1);
+    header->addWidget(copyButton);
     header->addWidget(clearButton);
 
     // Output area (read-only; displayed in a monospace font)
@@ -122,6 +126,9 @@ QWidget *createTerminalPage() {
     });
     QObject::connect(clearButton, &QPushButton::clicked, page, [=]() {
         output->clear();
+    });
+    QObject::connect(copyButton, &QPushButton::clicked, page, [=]() {
+        QGuiApplication::clipboard()->setText(output->toPlainText());
     });
 
     return page;

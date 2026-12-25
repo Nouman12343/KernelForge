@@ -83,5 +83,29 @@ inline QString appStyleSheet() {
             background-color: #151517; 
             selection-background-color: #1f2a24; 
         }    
+                    QLabel { background-color: transparent; }
+        QFrame#leftPanel {
+            background-color: #121214;
+            border-right: 1px solid #222226;
+        }
+        QLabel#appName {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        QLabel#appVersion {
+            color: #6b6b73;
+            font-size: 12px;
+        }
+        QPushButton#sideButton {
+            background-color: transparent;
+            border: none;
+            text-align: left;
+            padding: 8px 12px;
+            color: #a0a0a8;
+        }
+        QPushButton#sideButton:hover {
+            background-color: #1a1a1d;
+            color: #e6e6e6;
+        }
     )";
 }

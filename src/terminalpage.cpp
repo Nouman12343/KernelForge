@@ -48,6 +48,13 @@ QWidget *createTerminalPage() {
     QWidget *page = new QWidget;
     QVBoxLayout *root = new QVBoxLayout(page);
 
+    // Header row: Title and buttons
+    QHBoxLayout *header = new QHBoxLayout;
+    QPushButton *clearButton = new QPushButton("Clear");
+    header->addWidget(new QLabel("Command Prompt"));
+    header->addStretch(1);
+    header->addWidget(clearButton);
+
     // Output area (read-only; displayed in a monospace font)
     QPlainTextEdit *output = new QPlainTextEdit;
     output->setReadOnly(true);
@@ -66,6 +73,7 @@ QWidget *createTerminalPage() {
     inputRow->addWidget(runButton);
     inputRow->addWidget(cancelButton);
 
+    root->addLayout(header);
     root->addWidget(output, 1);
     root->addLayout(inputRow);
 
@@ -87,6 +95,12 @@ QWidget *createTerminalPage() {
     auto submit = [=]() {
         QString cmd = input->text().trimmed();
         if (cmd.isEmpty()) return;
+        if (cmd == "clear" || cmd == "cls") {
+            input->remember(cmd);
+            input->clear();
+            output->clear();
+            return;
+        }
         if (shell->isRunning()) {
             append("\n[a command is still running]\n");
             return;
@@ -105,6 +119,9 @@ QWidget *createTerminalPage() {
         } else {
             append("\n[nothing to cancel]\n");
         }
+    });
+    QObject::connect(clearButton, &QPushButton::clicked, page, [=]() {
+        output->clear();
     });
 
     return page;

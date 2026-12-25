@@ -6,9 +6,11 @@
 #include <QStackedWidget>
 #include <QLabel>
 #include "pages.h"
+#include "theme.h"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    app.setStyleSheet(appStyleSheet());
 
     QMainWindow window;
     window.setWindowTitle("KernelForge");

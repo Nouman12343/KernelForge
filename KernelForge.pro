@@ -19,4 +19,5 @@ HEADERS += \
     src/pages.h \
     src/scheduler.h \
     src/shell.h \
+    src/theme.h \
     src/ui.h

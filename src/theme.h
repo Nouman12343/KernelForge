@@ -14,6 +14,7 @@ inline QString appStyleSheet() {
             border: none; 
             border-right: 1px solid #222226; 
             padding: 8px; 
+            outline: 0;
         }
         QListWidget::item { 
             padding: 10px 12px; 
@@ -27,11 +28,21 @@ inline QString appStyleSheet() {
             background-color: #1a1a1d; 
         }
         QPlainTextEdit { 
+            font-size: 15px;
             background-color: #0a0a0b; 
             border: 1px solid #222226; 
             border-radius: 8px; 
             padding: 8px; 
         }
+        QLabel#prompt {
+            color: #3ecf8e;
+            font-family: Consolas, "Courier New", monospace;
+            font-weight: bold;
+        }
+        QLabel#pageTitle {
+            font-size: 18px;
+            font-weight: 600;
+        }    
         QLineEdit, 
         QSpinBox, 
         QComboBox { 

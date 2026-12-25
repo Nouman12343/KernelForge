@@ -55,7 +55,9 @@ QWidget *createTerminalPage() {
     QHBoxLayout *header = new QHBoxLayout;
     QPushButton *clearButton = new QPushButton("Clear");
     QPushButton *copyButton = new QPushButton("Copy");
-    header->addWidget(new QLabel("Command Prompt"));
+    QLabel *title = new QLabel("Command Prompt");
+    title->setObjectName("pageTitle");
+    header->addWidget(title);
     header->addStretch(1);
     header->addWidget(copyButton);
     header->addWidget(clearButton);
@@ -71,6 +73,7 @@ QWidget *createTerminalPage() {
     HistoryLineEdit *input = new HistoryLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
     QLabel *promptLabel = new QLabel;
+    promptLabel->setObjectName("prompt");
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *cancelButton = new QPushButton("Cancel");
 
@@ -90,6 +93,9 @@ QWidget *createTerminalPage() {
         QString name = dir.dirName();
         if (name.isEmpty()) {
             name = QDir::toNativeSeparators(dir.path()); // A drive root like C:
+        }
+        if (name.length() > 20) {
+            name = "..." + name.right(17); // Keep the end of long names
         }
         return QString("[guest@kernelforge %1]$").arg(name);
     };

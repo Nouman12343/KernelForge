@@ -4,6 +4,7 @@
 #include <QKeyEvent>
 #include <QGuiApplication>
 #include <QClipboard>
+#include <QDir>
 #include <QStringList>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
@@ -69,10 +70,11 @@ QWidget *createTerminalPage() {
     QHBoxLayout *inputRow = new QHBoxLayout;
     HistoryLineEdit *input = new HistoryLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
+    QLabel *promptLabel = new QLabel;
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *cancelButton = new QPushButton("Cancel");
 
-    inputRow->addWidget(new QLabel(">"));
+    inputRow->addWidget(promptLabel);
     inputRow->addWidget(input, 1);
     inputRow->addWidget(runButton);
     inputRow->addWidget(cancelButton);
@@ -82,6 +84,16 @@ QWidget *createTerminalPage() {
     root->addLayout(inputRow);
 
     ShellRunner *shell = new ShellRunner(page);
+    // Builds the prompt text from the current folder, e.g. [guest@kernelforge debug]$
+    auto promptText = [shell]() -> QString {
+        QDir dir(shell->currentDir());
+        QString name = dir.dirName();
+        if (name.isEmpty()) {
+            name = QDir::toNativeSeparators(dir.path()); // A drive root like C:
+        }
+        return QString("[guest@kernelforge %1]$").arg(name);
+    };
+    promptLabel->setText(promptText());
 
     // Append text without automatically starting a new line (required for streaming).
     auto append = [=](const QString &text) {
@@ -94,6 +106,7 @@ QWidget *createTerminalPage() {
     QObject::connect(shell, &ShellRunner::errorReceived, page, append);
     QObject::connect(shell, &ShellRunner::finished, page, [=](int code) {
         append(QString("\n[finished, exit code %1]\n").arg(code));
+        promptLabel->setText(promptText());
     });
 
     auto submit = [=]() {
@@ -109,7 +122,7 @@ QWidget *createTerminalPage() {
             append("\n[a command is still running]\n");
             return;
         }
-        append("\n> " + cmd + "\n");
+        append("\n" + promptText() + " " + cmd + "\n");
         input->remember(cmd);
         input->clear();
         shell->start(cmd);

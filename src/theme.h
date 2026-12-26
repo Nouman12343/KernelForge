@@ -28,6 +28,7 @@ inline QString appStyleSheet() {
             background-color: #1a1a1d; 
         }
         QPlainTextEdit { 
+            font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
             font-size: 15px;
             background-color: #0a0a0b; 
             border: 1px solid #222226; 
@@ -104,6 +105,37 @@ inline QString appStyleSheet() {
             color: #a0a0a8;
         }
         QPushButton#sideButton:hover {
+            background-color: #1a1a1d;
+            color: #e6e6e6;
+        }
+                    QFrame#card {
+            background-color: #101012;
+            border: 1px solid #222226;
+            border-radius: 12px;
+        }
+        QFrame#cardHeader {
+            background-color: transparent;
+            border: none;
+            border-bottom: 1px solid #222226;
+        }
+        QFrame#cardFooter {
+            background-color: transparent;
+            border: none;
+            border-top: 1px solid #222226;
+        }
+        QFrame#card QPlainTextEdit {
+            background-color: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 16px 24px;
+        }
+        QPushButton#flatButton {
+            background-color: transparent;
+            border: none;
+            color: #a0a0a8;
+            padding: 6px 10px;
+        }
+        QPushButton#flatButton:hover {
             background-color: #1a1a1d;
             color: #e6e6e6;
         }

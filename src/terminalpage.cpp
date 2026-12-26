@@ -3,6 +3,7 @@
 #include <QVBoxLayout>
 #include <QKeyEvent>
 #include <QGuiApplication>
+#include <QFrame>
 #include <QClipboard>
 #include <QDir>
 #include <QStringList>
@@ -49,12 +50,26 @@ private:
  
 QWidget *createTerminalPage() {
     QWidget *page = new QWidget;
-    QVBoxLayout *root = new QVBoxLayout(page);
+    QVBoxLayout *pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(32, 32, 32, 32); // Space around the card
+
+    QFrame *card = new QFrame;
+    card->setObjectName("card");
+    pageLayout->addWidget(card);
+
+    QVBoxLayout *root = new QVBoxLayout(card);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
 
     // Header row: Title and buttons
-    QHBoxLayout *header = new QHBoxLayout;
+    QFrame *headerBar = new QFrame;
+    headerBar->setObjectName("cardHeader");
+    QHBoxLayout *header = new QHBoxLayout(headerBar);
+    header->setContentsMargins(24, 14, 24, 14);
     QPushButton *clearButton = new QPushButton("Clear");
     QPushButton *copyButton = new QPushButton("Copy");
+    copyButton->setObjectName("flatButton");
+    clearButton->setObjectName("flatButton");
     QLabel *title = new QLabel("Command Prompt");
     title->setObjectName("pageTitle");
     header->addWidget(title);
@@ -69,7 +84,10 @@ QWidget *createTerminalPage() {
     output->appendPlainText("KernelForge terminal. Type a command and press Enter.");
 
     // Input row
-    QHBoxLayout *inputRow = new QHBoxLayout;
+    QFrame *inputBar = new QFrame;
+    inputBar->setObjectName("cardFooter");
+    QHBoxLayout *inputRow = new QHBoxLayout(inputBar);
+    inputRow->setContentsMargins(24, 12, 24, 12);
     HistoryLineEdit *input = new HistoryLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
     QLabel *promptLabel = new QLabel;
@@ -82,9 +100,9 @@ QWidget *createTerminalPage() {
     inputRow->addWidget(runButton);
     inputRow->addWidget(cancelButton);
 
-    root->addLayout(header);
+    root->addWidget(headerBar);
     root->addWidget(output, 1);
-    root->addLayout(inputRow);
+    root->addWidget(inputBar);
 
     ShellRunner *shell = new ShellRunner(page);
     // Builds the prompt text from the current folder, e.g. [guest@kernelforge debug]$

@@ -2,6 +2,9 @@
 #include "shell.h"
 #include <QVBoxLayout>
 #include <QKeyEvent>
+#include <QGuiApplication>
+#include <QClipboard>
+#include <QDir>
 #include <QStringList>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
@@ -48,6 +51,17 @@ QWidget *createTerminalPage() {
     QWidget *page = new QWidget;
     QVBoxLayout *root = new QVBoxLayout(page);
 
+    // Header row: Title and buttons
+    QHBoxLayout *header = new QHBoxLayout;
+    QPushButton *clearButton = new QPushButton("Clear");
+    QPushButton *copyButton = new QPushButton("Copy");
+    QLabel *title = new QLabel("Command Prompt");
+    title->setObjectName("pageTitle");
+    header->addWidget(title);
+    header->addStretch(1);
+    header->addWidget(copyButton);
+    header->addWidget(clearButton);
+
     // Output area (read-only; displayed in a monospace font)
     QPlainTextEdit *output = new QPlainTextEdit;
     output->setReadOnly(true);
@@ -58,18 +72,34 @@ QWidget *createTerminalPage() {
     QHBoxLayout *inputRow = new QHBoxLayout;
     HistoryLineEdit *input = new HistoryLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
+    QLabel *promptLabel = new QLabel;
+    promptLabel->setObjectName("prompt");
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *cancelButton = new QPushButton("Cancel");
 
-    inputRow->addWidget(new QLabel(">"));
+    inputRow->addWidget(promptLabel);
     inputRow->addWidget(input, 1);
     inputRow->addWidget(runButton);
     inputRow->addWidget(cancelButton);
 
+    root->addLayout(header);
     root->addWidget(output, 1);
     root->addLayout(inputRow);
 
     ShellRunner *shell = new ShellRunner(page);
+    // Builds the prompt text from the current folder, e.g. [guest@kernelforge debug]$
+    auto promptText = [shell]() -> QString {
+        QDir dir(shell->currentDir());
+        QString name = dir.dirName();
+        if (name.isEmpty()) {
+            name = QDir::toNativeSeparators(dir.path()); // A drive root like C:
+        }
+        if (name.length() > 20) {
+            name = "..." + name.right(17); // Keep the end of long names
+        }
+        return QString("[guest@kernelforge %1]$").arg(name);
+    };
+    promptLabel->setText(promptText());
 
     // Append text without automatically starting a new line (required for streaming).
     auto append = [=](const QString &text) {
@@ -82,16 +112,23 @@ QWidget *createTerminalPage() {
     QObject::connect(shell, &ShellRunner::errorReceived, page, append);
     QObject::connect(shell, &ShellRunner::finished, page, [=](int code) {
         append(QString("\n[finished, exit code %1]\n").arg(code));
+        promptLabel->setText(promptText());
     });
 
     auto submit = [=]() {
         QString cmd = input->text().trimmed();
         if (cmd.isEmpty()) return;
+        if (cmd == "clear" || cmd == "cls") {
+            input->remember(cmd);
+            input->clear();
+            output->clear();
+            return;
+        }
         if (shell->isRunning()) {
             append("\n[a command is still running]\n");
             return;
         }
-        append("\n> " + cmd + "\n");
+        append("\n" + promptText() + " " + cmd + "\n");
         input->remember(cmd);
         input->clear();
         shell->start(cmd);
@@ -105,6 +142,12 @@ QWidget *createTerminalPage() {
         } else {
             append("\n[nothing to cancel]\n");
         }
+    });
+    QObject::connect(clearButton, &QPushButton::clicked, page, [=]() {
+        output->clear();
+    });
+    QObject::connect(copyButton, &QPushButton::clicked, page, [=]() {
+        QGuiApplication::clipboard()->setText(output->toPlainText());
     });
 
     return page;

@@ -91,10 +91,13 @@ QWidget *createTerminalPage() {
     inputRow->setContentsMargins(24, 12, 24, 12);
     HistoryLineEdit *input = new HistoryLineEdit;
     input->setPlaceholderText("Type a command, e.g. echo hello");
+    input->setObjectName("terminalInput");
     QLabel *promptLabel = new QLabel;
     promptLabel->setObjectName("prompt");
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *cancelButton = new QPushButton("Cancel");
+    runButton->setObjectName("runButton");
+    cancelButton->setObjectName("cancelButton");
 
     inputRow->addWidget(promptLabel);
     inputRow->addWidget(input, 1);
@@ -155,6 +158,7 @@ QWidget *createTerminalPage() {
     });
 
     auto submit = [=]() {
+        input->setFocus();
         QString cmd = input->text().trimmed();
         if (cmd.isEmpty()) return;
         if (cmd == "clear" || cmd == "cls") {

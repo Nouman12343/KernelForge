@@ -139,5 +139,45 @@ inline QString appStyleSheet() {
             background-color: #1a1a1d;
             color: #e6e6e6;
         }
+                    QLineEdit#terminalInput {
+            background-color: transparent;
+            border: none;
+            padding: 6px 4px;
+            font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+            font-size: 15px;
+            color: #f2f2f2;
+        }
+        QLineEdit#terminalInput:focus {
+            border: none;
+        }
+        QPushButton#runButton {
+            background-color: transparent;
+            border: none;
+            color: #3ecf8e;
+            font-weight: 600;
+            padding: 6px 12px;
+        }
+        QPushButton#runButton:hover {
+            background-color: #1f2a24;
+        }
+        QScrollBar:vertical {
+            background: transparent;
+            width: 10px;
+            margin: 2px;
+        }
+        QScrollBar::handle:vertical {
+            background: #2a2a2e;
+            border-radius: 4px;
+            min-height: 30px;
+        }
+        QScrollBar::handle:vertical:hover {
+            background: #3a3a40;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            height: 0px;
+        }
+        QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+            background: transparent;
+        }
     )";
 }

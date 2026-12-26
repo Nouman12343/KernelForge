@@ -11,6 +11,7 @@
 #include <QLabel>
 #include "pages.h"
 #include "theme.h"
+#include "icons.h"
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -27,9 +28,10 @@ int main(int argc, char *argv[]) {
 
     // Sidebar on the left
     QListWidget *sidebar = new QListWidget;
-    sidebar->addItem("Terminal");
-    sidebar->addItem("CPU Scheduler");
-    sidebar->addItem("Memory Manager");
+    sidebar->setIconSize(QSize(20, 20));
+    sidebar->addItem(new QListWidgetItem(makeIcon("terminal"), "Terminal"));
+    sidebar->addItem(new QListWidgetItem(makeIcon("cpu"), "CPU Scheduler"));
+    sidebar->addItem(new QListWidgetItem(makeIcon("database"), "Memory Manager"));
     sidebar->setCurrentRow(0);
 
     // Pages on the right (placeholders for now)

@@ -1,4 +1,4 @@
-QT += core gui widgets
+QT += core gui widgets svg
 CONFIG += c++17
 
 TARGET = KernelForge
@@ -20,4 +20,7 @@ HEADERS += \
     src/scheduler.h \
     src/shell.h \
     src/theme.h \
+    src/icons.h \
     src/ui.h
+
+RESOURCES += resources.qrc

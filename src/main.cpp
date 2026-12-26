@@ -3,6 +3,7 @@
 #include <QWidget>
 #include <QVBoxLayout>
 #include <QPushButton>
+#include <QMessageBox>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QListWidget>
@@ -67,9 +68,33 @@ int main(int argc, char *argv[]) {
     footerLayout->addWidget(helpButton);
     footerLayout->addWidget(aboutButton);
 
+    // Help: Short guide to the app
+    QObject::connect(helpButton, &QPushButton::clicked, &window, [&window]() {
+        QMessageBox::information(&window, "Help",
+        "<b>Terminal</b><br>"
+        "Type a command and press Enter. Up and Down browse earlier commands. "
+        "cd changes the folder. Cancel stops a running command. "
+        "Clear (or typing cls) empties the screen, and Copy copies the output.<br><br>"
+        "<b>Memory Manager</b><br>"
+        "Enter page numbers separated by spaces, choose the number of frames and an algorithm "
+        "(FIFO, LRU, Optimal or Clock). Run shows every step at once, Next shows one step per click, "
+        "and Belady Check plots FIFO faults for 1 to 10 frames.<br><br>"
+        "<b>CPU Scheduler</b><br>"
+        "In progress.");
+    });
+
     leftLayout->addLayout(headerLayout);
     leftLayout->addWidget(sidebar, 1);
     leftLayout->addLayout(footerLayout);
+
+    // About: App name, version and team
+    QObject::connect(aboutButton, &QPushButton::clicked, &window, [&window]() {
+        QMessageBox::about(&window, "About KernelForge",
+        "<b>KernelForge</b> v1.0.0<br>"
+        "A desktop app that demonstrates operating system concepts: "
+        "process execution, CPU scheduling and memory page replacement.<br><br>"
+        "Built with C++17 and Qt 6 (Widgets).<br>");
+    });
 
     layout->addWidget(leftPanel);
     layout->addWidget(pages, 1);

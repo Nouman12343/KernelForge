@@ -4,6 +4,8 @@
 #include <QKeyEvent>
 #include <QGuiApplication>
 #include <QFrame>
+#include <QTextCharFormat>
+#include <QColor>
 #include <QClipboard>
 #include <QDir>
 #include <QStringList>
@@ -81,7 +83,6 @@ QWidget *createTerminalPage() {
     QPlainTextEdit *output = new QPlainTextEdit;
     output->setReadOnly(true);
     output->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    output->appendPlainText("KernelForge terminal. Type a command and press Enter.");
 
     // Input row
     QFrame *inputBar = new QFrame;
@@ -119,17 +120,37 @@ QWidget *createTerminalPage() {
     };
     promptLabel->setText(promptText());
 
-    // Append text without automatically starting a new line (required for streaming).
-    auto append = [=](const QString &text) {
-        output->moveCursor(QTextCursor::End);
-        output->insertPlainText(text);
-        output->moveCursor(QTextCursor::End);
+    // Colors for the different kinds of text
+    const QColor promptColor(62, 207, 142); // Green prompt
+    const QColor commandColor(242, 242, 242); // Bright prompt
+    const QColor resultColor(190, 190, 198);  // Normal output
+    const QColor errorColor(255, 123, 114);   // Error output
+    const QColor dimColor(107, 107, 115);     // Notes like [finished...]
+
+    // Append colored text at the end without forcing a new line (needed for streaming).
+    auto appendColored = [=](const QString &text, const QColor &color) {
+        QTextCursor cursor = output->textCursor();
+        cursor.movePosition(QTextCursor::End);
+        QTextCharFormat format;
+        format.setForeground(color);
+        cursor.insertText(text, format);
+        output->setTextCursor(cursor);
+        output->ensureCursorVisible();
     };
 
+    // Plain output uses the normal result color
+    auto append = [=](const QString &text) {
+        appendColored(text, resultColor);
+    };
+
+    appendColored("KernelForge terminal. Type a command and press Enter.", dimColor);
+
     QObject::connect(shell, &ShellRunner::outputReceived, page, append);
-    QObject::connect(shell, &ShellRunner::errorReceived, page, append);
+    QObject::connect(shell, &ShellRunner::errorReceived, page, [=](const QString &text) {
+        appendColored(text, errorColor);
+    });
     QObject::connect(shell, &ShellRunner::finished, page, [=](int code) {
-        append(QString("\n[finished, exit code %1]\n").arg(code));
+        appendColored(QString("\n[finished, exit code %1]\n").arg(code), dimColor);
         promptLabel->setText(promptText());
     });
 
@@ -143,10 +164,11 @@ QWidget *createTerminalPage() {
             return;
         }
         if (shell->isRunning()) {
-            append("\n[a command is still running]\n");
+            appendColored("\n[a command is still running]\n", dimColor);
             return;
         }
-        append("\n" + promptText() + " " + cmd + "\n");
+        appendColored("\n" + promptText() + " ", promptColor);
+        appendColored(cmd + "\n", commandColor);
         input->remember(cmd);
         input->clear();
         shell->start(cmd);
@@ -158,7 +180,7 @@ QWidget *createTerminalPage() {
         if (shell->isRunning()) {
             shell->cancel();
         } else {
-            append("\n[nothing to cancel]\n");
+            appendColored("\n[nothing to cancel]\n", dimColor);
         }
     });
     QObject::connect(clearButton, &QPushButton::clicked, page, [=]() {

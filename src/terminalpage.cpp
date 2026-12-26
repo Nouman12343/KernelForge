@@ -96,8 +96,8 @@ QWidget *createTerminalPage() {
     promptLabel->setObjectName("prompt");
     QPushButton *runButton = new QPushButton("Run");
     QPushButton *cancelButton = new QPushButton("Cancel");
+    cancelButton->setObjectName("flatButton");
     runButton->setObjectName("runButton");
-    cancelButton->setObjectName("cancelButton");
 
     inputRow->addWidget(promptLabel);
     inputRow->addWidget(input, 1);

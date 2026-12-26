@@ -179,5 +179,14 @@ inline QString appStyleSheet() {
         QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
             background: transparent;
         }
+                    QFrame#divider {
+            background-color: #222226;
+            border: none;
+        }
+        QLabel#sectionLabel {
+            color: #6b6b73;
+            font-size: 11px;
+            font-weight: 600;
+        }
     )";
 }

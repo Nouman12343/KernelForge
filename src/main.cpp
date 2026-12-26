@@ -59,6 +59,18 @@ int main(int argc, char *argv[]) {
     headerLayout->addWidget(appName);
     headerLayout->addWidget(appVersion);
 
+    // Thin divider lines and the small section label
+    QFrame *headerLine = new QFrame;
+    headerLine->setObjectName("divider");
+    headerLine->setFixedHeight(1);
+    QFrame *footerLine = new QFrame;
+    footerLine->setObjectName("divider");
+    footerLine->setFixedHeight(1);
+
+    QLabel *sectionLabel = new QLabel("SIMULATORS");
+    sectionLabel->setObjectName("sectionLabel");
+    sectionLabel->setContentsMargins(20, 16, 20, 4);
+
     QPushButton * helpButton = new QPushButton("Help");
     QPushButton * aboutButton = new QPushButton("About");
     helpButton->setObjectName("sideButton");
@@ -84,7 +96,10 @@ int main(int argc, char *argv[]) {
     });
 
     leftLayout->addLayout(headerLayout);
+    leftLayout->addWidget(headerLine);
+    leftLayout->addWidget(sectionLabel);
     leftLayout->addWidget(sidebar, 1);
+    leftLayout->addWidget(footerLine);
     leftLayout->addLayout(footerLayout);
 
     // About: App name, version and team

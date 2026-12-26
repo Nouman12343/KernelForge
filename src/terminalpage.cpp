@@ -1,5 +1,3 @@
-#include "pages.h"
-#include "shell.h"
 #include <QVBoxLayout>
 #include <QKeyEvent>
 #include <QGuiApplication>
@@ -16,6 +14,9 @@
 #include <QLabel>
 #include <QFontDatabase>
 #include <QTextCursor>
+#include "pages.h"
+#include "shell.h"
+#include "icons.h"
 
 // An input box that remembers previous commands, which you can browse using the Up and Down arrow keys.
 class HistoryLineEdit : public QLineEdit {
@@ -72,6 +73,10 @@ QWidget *createTerminalPage() {
     QPushButton *copyButton = new QPushButton("Copy");
     copyButton->setObjectName("flatButton");
     clearButton->setObjectName("flatButton");
+    copyButton->setIcon(makeButtonIcon("copy"));
+    clearButton->setIcon(makeButtonIcon("trash"));
+    copyButton->setIconSize(QSize(16, 16));
+    clearButton->setIconSize(QSize(16, 16));
     QLabel *title = new QLabel("Command Prompt");
     title->setObjectName("pageTitle");
     header->addWidget(title);

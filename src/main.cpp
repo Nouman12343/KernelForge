@@ -29,9 +29,9 @@ int main(int argc, char *argv[]) {
     // Sidebar on the left
     QListWidget *sidebar = new QListWidget;
     sidebar->setIconSize(QSize(20, 20));
-    sidebar->addItem(new QListWidgetItem(makeIcon("terminal"), "Terminal"));
-    sidebar->addItem(new QListWidgetItem(makeIcon("cpu"), "CPU Scheduler"));
-    sidebar->addItem(new QListWidgetItem(makeIcon("database"), "Memory Manager"));
+    sidebar->addItem(new QListWidgetItem(makeButtonIcon("terminal"), "Terminal"));
+    sidebar->addItem(new QListWidgetItem(makeButtonIcon("cpu"), "CPU Scheduler"));
+    sidebar->addItem(new QListWidgetItem(makeButtonIcon("database"), "Memory Manager"));
     sidebar->setCurrentRow(0);
 
     // Pages on the right (placeholders for now)
@@ -77,6 +77,10 @@ int main(int argc, char *argv[]) {
     QPushButton * aboutButton = new QPushButton("About");
     helpButton->setObjectName("sideButton");
     aboutButton->setObjectName("sideButton");
+    helpButton->setIcon(makeButtonIcon("help"));
+    aboutButton->setIcon(makeButtonIcon("info"));
+    helpButton->setIconSize(QSize(18, 18));
+    aboutButton->setIconSize(QSize(18, 18));
     QVBoxLayout *footerLayout = new QVBoxLayout;
     footerLayout->setContentsMargins(8, 8, 8, 12);
     footerLayout->addWidget(helpButton);

@@ -188,5 +188,39 @@ inline QString appStyleSheet() {
             font-size: 11px;
             font-weight: 600;
         }
+        QFrame#tabBar { 
+            background-color: #2b2b2b; 
+            border: none;
+        }
+        QFrame#tab {
+            background-color: #0c0c0c;
+            border: none;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+        QFrame#tab QLabel { 
+            background-color: transparent; 
+        }
+        QPushButton#tabButton {
+            background-color: transparent;
+            border: none;
+            border-radius: 4px;
+            padding: 2px 8px;
+            color: #cfcfcf;
+        }
+        QPushButton#tabButton:hover { 
+            background-color: #3a3a3a; 
+        }
+        QMenu { 
+            background-color: #1a1a1d; 
+            border: 1px solid #2a2a2e; 
+            padding: 4px; 
+        }
+        QMenu::item { 
+            padding: 6px 20px 6px 8px; 
+        }
+        QMenu::item:selected { 
+            background-color: #2c2c31; 
+        }
     )";
 }

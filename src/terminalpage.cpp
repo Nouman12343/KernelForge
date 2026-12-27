@@ -6,6 +6,8 @@
 #include <QColor>
 #include <QClipboard>
 #include <QDir>
+#include <QMenu>
+#include <QAction>
 #include <QStringList>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
@@ -14,6 +16,8 @@
 #include <QLabel>
 #include <QFontDatabase>
 #include <QTextCursor>
+#include <QMenu>
+#include <QAction>
 #include "pages.h"
 #include "shell.h"
 #include "icons.h"
@@ -66,23 +70,38 @@ QWidget *createTerminalPage() {
 
     // Header row: Title and buttons
     QFrame *headerBar = new QFrame;
-    headerBar->setObjectName("cardHeader");
+    headerBar->setObjectName("tabBar");
     QHBoxLayout *header = new QHBoxLayout(headerBar);
-    header->setContentsMargins(24, 14, 24, 14);
-    QPushButton *clearButton = new QPushButton("Clear");
-    QPushButton *copyButton = new QPushButton("Copy");
-    copyButton->setObjectName("flatButton");
-    clearButton->setObjectName("flatButton");
-    copyButton->setIcon(makeButtonIcon("copy"));
-    clearButton->setIcon(makeButtonIcon("trash"));
-    copyButton->setIconSize(QSize(16, 16));
-    clearButton->setIconSize(QSize(16, 16));
-    QLabel *title = new QLabel("Command Prompt");
-    title->setObjectName("pageTitle");
-    header->addWidget(title);
+    header->setContentsMargins(10, 8, 10, 0);
+    header->setSpacing(4);
+
+    QFrame *tab = new QFrame;
+    tab->setObjectName("tab");
+    tab->setFixedWidth(250);
+    QHBoxLayout *tabLayout = new QHBoxLayout(tab);
+    tabLayout->setContentsMargins(12, 6, 6, 6);
+
+    QLabel *tabIcon = new QLabel;
+    tabIcon->setPixmap(iconPixmap("terminal", QColor(0xe6, 0xe6, 0xe6), 16));
+    QPushButton *closeButton = new QPushButton("✕");
+    QPushButton *newTabButton = new QPushButton("+");
+    QPushButton *menuButton = new QPushButton("⌄");
+    closeButton->setObjectName("tabButton");
+    newTabButton->setObjectName("tabButton");
+    menuButton->setObjectName("tabButton");
+    newTabButton->setEnabled(false); // Only one tab for now
+
+    tabLayout->addWidget(tabIcon);
+    tabLayout->addWidget(new QLabel("Command Prompt"), 1);
+    tabLayout->addWidget(closeButton);
+    header->addWidget(tab);
+    header->addWidget(newTabButton);
+    header->addWidget(menuButton);
     header->addStretch(1);
-    header->addWidget(copyButton);
-    header->addWidget(clearButton);
+
+    QMenu *menu = new QMenu(menuButton);
+    QAction *copyAction = menu->addAction(makeButtonIcon("copy"), "Copy all");
+    QAction *clearAction = menu->addAction(makeButtonIcon("trash"), "Clear");
 
     // Output area (read-only; displayed in a monospace font)
     QPlainTextEdit *output = new QPlainTextEdit;
@@ -192,11 +211,17 @@ QWidget *createTerminalPage() {
             appendColored("\n[nothing to cancel]\n", dimColor);
         }
     });
-    QObject::connect(clearButton, &QPushButton::clicked, page, [=]() {
+    QObject::connect(menuButton, &QPushButton::clicked, page, [=]() {
+        menu->popup(menuButton->mapToGlobal(QPoint(0, menuButton->height())));
+    });
+    QObject::connect(clearAction, &QAction::triggered, page, [=]() {
         output->clear();
     });
-    QObject::connect(copyButton, &QPushButton::clicked, page, [=]() {
+    QObject::connect(copyAction, &QAction::triggered, page, [=]() {
         QGuiApplication::clipboard()->setText(output->toPlainText());
+    });
+    QObject::connect(closeButton, &QPushButton::clicked, page, [=]() {
+        page->window()->close();
     });
 
     return page;

@@ -7,5 +7,8 @@
     <file>icons/trash.svg</file>
     <file>icons/help.svg</file>
     <file>icons/info.svg</file>
+    <file>icons/chevron-down.svg</file>
+    <file>icons/plus.svg</file>
+    <file>icons/x.svg</file>
   </qresource>
 </RCC>

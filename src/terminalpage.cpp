@@ -72,7 +72,7 @@ QWidget *createTerminalPage() {
     QFrame *headerBar = new QFrame;
     headerBar->setObjectName("tabBar");
     QHBoxLayout *header = new QHBoxLayout(headerBar);
-    header->setContentsMargins(10, 8, 10, 0);
+    header->setContentsMargins(0, 8, 10, 0);
     header->setSpacing(4);
 
     QFrame *tab = new QFrame;
@@ -83,13 +83,21 @@ QWidget *createTerminalPage() {
 
     QLabel *tabIcon = new QLabel;
     tabIcon->setPixmap(iconPixmap("terminal", QColor(0xe6, 0xe6, 0xe6), 16));
-    QPushButton *closeButton = new QPushButton("✕");
-    QPushButton *newTabButton = new QPushButton("+");
-    QPushButton *menuButton = new QPushButton("⌄");
+    QPushButton *closeButton = new QPushButton;
+    QPushButton *newTabButton = new QPushButton;
+    QPushButton *menuButton = new QPushButton;
     closeButton->setObjectName("tabButton");
     newTabButton->setObjectName("tabButton");
     menuButton->setObjectName("tabButton");
-    newTabButton->setEnabled(false); // Only one tab for now
+    newTabButton->setEnabled(false); // Turned on when real tabs are added
+
+    closeButton->setIcon(makeButtonIcon("x"));
+    newTabButton->setIcon(makeButtonIcon("plus"));
+    menuButton->setIcon(makeButtonIcon("chevron-down"));
+    for (QPushButton *b : {closeButton, newTabButton, menuButton}) {
+        b->setIconSize(QSize(16, 16));
+        b->setFixedSize(28, 28);
+    }
 
     tabLayout->addWidget(tabIcon);
     tabLayout->addWidget(new QLabel("Command Prompt"), 1);

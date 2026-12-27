@@ -79,7 +79,7 @@ QWidget *createTerminalPage() {
     tab->setObjectName("tab");
     tab->setFixedWidth(250);
     QHBoxLayout *tabLayout = new QHBoxLayout(tab);
-    tabLayout->setContentsMargins(12, 10, 6, 10);
+    tabLayout->setContentsMargins(12, 7, 6, 7);
 
     QLabel *tabIcon = new QLabel;
     tabIcon->setPixmap(iconPixmap("terminal", QColor(0xe6, 0xe6, 0xe6), 16));
@@ -95,8 +95,8 @@ QWidget *createTerminalPage() {
     newTabButton->setIcon(makeButtonIcon("plus"));
     menuButton->setIcon(makeButtonIcon("chevron-down"));
     for (QPushButton *b : {closeButton, newTabButton, menuButton}) {
-        b->setIconSize(QSize(16, 16));
-        b->setFixedSize(28, 28);
+        b->setIconSize(QSize(14, 14));
+        b->setFixedSize(24, 24);
     }
 
     tabLayout->addWidget(tabIcon);

@@ -72,14 +72,14 @@ QWidget *createTerminalPage() {
     QFrame *headerBar = new QFrame;
     headerBar->setObjectName("tabBar");
     QHBoxLayout *header = new QHBoxLayout(headerBar);
-    header->setContentsMargins(0, 8, 10, 0);
+    header->setContentsMargins(0, 0, 10, 0);
     header->setSpacing(4);
 
     QFrame *tab = new QFrame;
     tab->setObjectName("tab");
     tab->setFixedWidth(250);
     QHBoxLayout *tabLayout = new QHBoxLayout(tab);
-    tabLayout->setContentsMargins(12, 6, 6, 6);
+    tabLayout->setContentsMargins(12, 10, 6, 10);
 
     QLabel *tabIcon = new QLabel;
     tabIcon->setPixmap(iconPixmap("terminal", QColor(0xe6, 0xe6, 0xe6), 16));

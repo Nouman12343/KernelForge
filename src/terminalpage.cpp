@@ -54,7 +54,7 @@ private:
 QWidget *createTerminalPage() {
     QWidget *page = new QWidget;
     QVBoxLayout *pageLayout = new QVBoxLayout(page);
-    pageLayout->setContentsMargins(32, 32, 32, 32); // Space around the card
+    pageLayout->setContentsMargins(0, 0, 0, 0);
 
     QFrame *card = new QFrame;
     card->setObjectName("card");

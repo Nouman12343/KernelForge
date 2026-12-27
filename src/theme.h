@@ -109,9 +109,9 @@ inline QString appStyleSheet() {
             color: #e6e6e6;
         }
                     QFrame#card {
-            background-color: #101012;
-            border: 1px solid #222226;
-            border-radius: 12px;
+            background-color: #0c0c0c;
+            border: none;
+            border-radius: 0;
         }
         QFrame#cardHeader {
             background-color: transparent;
@@ -121,7 +121,7 @@ inline QString appStyleSheet() {
         QFrame#cardFooter {
             background-color: transparent;
             border: none;
-            border-top: 1px solid #222226;
+            border-top: none;
         }
         QFrame#card QPlainTextEdit {
             background-color: transparent;

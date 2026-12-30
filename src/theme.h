@@ -193,13 +193,27 @@ inline QString appStyleSheet() {
             border: none;
         }
         QFrame#tab {
-            background-color: #0c0c0c;
+            background-color: transparent;
             border: none;
             border-top-left-radius: 8px;
             border-top-right-radius: 8px;
         }
-        QFrame#tab QLabel { 
-            background-color: transparent; 
+        QFrame#tab[active="true"] {
+            background-color: #0c0c0c;
+        }
+        QPushButton#tabTitle {
+            background-color: transparent;
+            border: none;
+            text-align: left;
+            padding: 2px 4px;
+            color: #a0a0a8;
+        }
+        QFrame#tab[active="true"] QPushButton#tabTitle {
+            color: #e6e6e6;
+        }
+        QStackedWidget#sessions {
+            background-color: #0c0c0c;
+            border: none;
         }
         QPushButton#tabButton {
             background-color: transparent;

@@ -15,9 +15,10 @@ inline QString appStyleSheet() {
             border-right: 1px solid #222226; 
             padding: 8px; 
             outline: 0;
+            font-size: 13px;
         }
         QListWidget::item { 
-            padding: 10px 12px; 
+            padding: 8px 10px;
             border-radius: 6px; 
         }
         QListWidget::item:selected { 

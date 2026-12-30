@@ -9,9 +9,21 @@
 #include <QListWidget>
 #include <QStackedWidget>
 #include <QLabel>
+#include <QProxyStyle>
 #include "pages.h"
 #include "theme.h"
 #include "icons.h"
+
+class CompactSidebarStyle : public QProxyStyle {
+public:
+    int pixelMetric(QStyle::PixelMetric metric, const QStyleOption *option = nullptr,
+                    const QWidget *widget = nullptr) const override {
+        if (metric == QStyle::PM_FocusFrameHMargin)
+            return 1;
+
+        return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+};
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -28,7 +40,10 @@ int main(int argc, char *argv[]) {
 
     // Sidebar on the left
     QListWidget *sidebar = new QListWidget;
-    sidebar->setIconSize(QSize(20, 20));
+    QProxyStyle *sidebarStyle = new CompactSidebarStyle;
+    sidebarStyle->setParent(sidebar);
+    sidebar->setStyle(sidebarStyle);
+    sidebar->setIconSize(QSize(16, 16));
     sidebar->addItem(new QListWidgetItem(makeButtonIcon("terminal"), "Terminal"));
     sidebar->addItem(new QListWidgetItem(makeButtonIcon("cpu"), "CPU Scheduler"));
     sidebar->addItem(new QListWidgetItem(makeButtonIcon("database"), "Memory Manager"));

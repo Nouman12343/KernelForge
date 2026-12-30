@@ -3,6 +3,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 #include <QKeyEvent>
+#include <QContextMenuEvent>
 #include <QGuiApplication>
 #include <functional>
 #include <QMimeData>
@@ -37,7 +38,7 @@ public:
     explicit TerminalView(QWidget *parent = nullptr) : QPlainTextEdit(parent) {
         setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         setUndoRedoEnabled(false);
-        setContextMenuPolicy(Qt::NoContextMenu);
+        setContextMenuPolicy(Qt::DefaultContextMenu);
         viewport()->setAcceptDrops(false);
         setCursorWidth(2);
 
@@ -266,6 +267,33 @@ public:
 
         setCurrentCharFormat(inputFormat);
         insertPlainText(text);
+    }
+
+    void contextMenuEvent(QContextMenuEvent *event) override {
+        QMenu menu(this);
+
+        QAction *copyAction = menu.addAction(tr("Copy"));
+        copyAction->setEnabled(textCursor().hasSelection());
+        connect(copyAction, &QAction::triggered, this, [this]() {
+            copy();
+        });
+
+        QAction *pasteAction = menu.addAction(tr("Paste"));
+        pasteAction->setEnabled(
+            !locked && !QGuiApplication::clipboard()->text().isEmpty());
+        connect(pasteAction, &QAction::triggered, this, [this]() {
+            paste();
+        });
+
+        menu.addSeparator();
+
+        QAction *selectAllAction = menu.addAction(tr("Select All"));
+        connect(selectAllAction, &QAction::triggered, this, [this]() {
+            selectAll();
+        });
+
+        menu.exec(event->globalPos());
+        event->accept();
     }
 
 private:

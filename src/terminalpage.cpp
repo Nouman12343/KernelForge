@@ -5,6 +5,7 @@
 #include <QKeyEvent>
 #include <QGuiApplication>
 #include <functional>
+#include <QMimeData>
 #include <QFrame>
 #include <QTextCharFormat>
 #include <QColor>
@@ -26,48 +27,256 @@
 #include "shell.h"
 #include "icons.h"
 
-// An input box that remembers previous commands, which you can browse using the Up and Down arrow keys.
-class HistoryLineEdit : public QLineEdit {
+// A console-like text area: you type right after the prompt, inside the text itself.
+// Only the text after the last prompt can be edited.
+class TerminalView : public QPlainTextEdit {
 public:
-    std::function<void()> onInterrupt; // Called when Ctrl+C is pressed
+    std::function<void(const QString &)> onCommand;
+    std::function<void()> onInterrupt;
+
+    explicit TerminalView(QWidget *parent = nullptr) : QPlainTextEdit(parent) {
+        setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        setUndoRedoEnabled(false);
+        setContextMenuPolicy(Qt::NoContextMenu);
+        viewport()->setAcceptDrops(false);
+        setCursorWidth(2);
+
+        inputFormat.setForeground(QColor(242, 242, 242));
+    }
+
+    // Appends colored text to the terminal.
+    void appendText(const QString &text, const QColor &color) {
+        QTextCursor c(document());
+        c.movePosition(QTextCursor::End);
+
+        QTextCharFormat format;
+        format.setForeground(color);
+
+        c.insertText(text, format);
+        moveCursor(QTextCursor::End);
+        ensureCursorVisible();
+    }
+
+    private:
+    // Replaces the editable text after the prompt.
+    void setInputText(const QString &text) {
+        QTextCursor c = textCursor();
+
+        c.setPosition(inputStart);
+        c.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+        c.removeSelectedText();
+
+        c.insertText(text, inputFormat);
+        setTextCursor(c);
+    }
+
+    // Submits the command when Enter is pressed.
+    void submit() {
+        QTextCursor c = textCursor();
+        
+        c.setPosition(inputStart);
+        c.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+
+        const QString text = c.selectedText();
+
+        QTextCursor endCursor = textCursor();
+        endCursor.movePosition(QTextCursor::End);
+        endCursor.insertText("\n", inputFormat);
+
+        setTextCursor(endCursor);
+        locked = true;
+
+        if (onCommand) {
+            onCommand(text);
+        }
+    }
+
+    public:
+    // Displays the green prompt and enables command input.
+    void showPrompt(const QString &prompt) {
+        QTextCursor c(document());
+        c.movePosition(QTextCursor::End);
+
+        if (document()->characterCount() > 1 &&
+            document()->characterAt(document()->characterCount() - 2) != QChar('\n')) {
+            c.insertText("\n");
+        }
+
+        QTextCharFormat promptFormat;
+        promptFormat.setForeground(QColor(62, 207, 142));
+
+        c.insertText(prompt + " ", promptFormat);
+
+        inputStart = document()->characterCount() - 1;
+        locked = false;
+        pos = history.size();
+
+        moveCursor(QTextCursor::End);
+        setCurrentCharFormat(inputFormat);
+        ensureCursorVisible();
+    }
+
+    // Saves commands for Up and Down arrow navigation.
     void remember(const QString &cmd) {
         if (history.isEmpty() || history.last() != cmd) {
             history << cmd;
         }
-        pos = history.size(); // One past the newest = Empty line
+
+        pos = history.size();
     }
-protected:
+
+    protected:
     void keyPressEvent(QKeyEvent *e) override {
-        if (e->key() == Qt::Key_C && (e->modifiers() & Qt::ControlModifier) && !hasSelectedText()) {
-            if(onInterrupt) {
+        const bool ctrl = e->modifiers() & Qt::ControlModifier;
+        const int key = e->key();
+
+        // Ctrl+C: Copy selected text or interrupt a running command.
+        if (ctrl && key == Qt::Key_C) {
+            if (textCursor().hasSelection()) {
+                copy();
+            } else if (onInterrupt) {
                 onInterrupt();
             }
             return;
         }
-        if (e->key() == Qt::Key_Up) {
+
+        if (locked) return;
+
+        if (ctrl && key == Qt::Key_A) {
+            selectAll();
+            return;
+        }
+
+        if (ctrl && key == Qt::Key_X) {
+            copy();
+            return;
+        }
+
+        if (ctrl && (key == Qt::Key_Z || key == Qt::Key_Y))
+            return;
+
+        if (key == Qt::Key_Tab || key == Qt::Key_Backtab)
+            return;
+
+        if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+            submit();
+            return;
+        }
+
+        // Previous command.
+        if (key == Qt::Key_Up) {
             if (pos > 0) {
-                pos--;
-                setText(history[pos]);
+                --pos;
+                setInputText(history[pos]);
             }
-        } else if (e->key() == Qt::Key_Down) {
+            return;
+        }
+
+        // Next command.
+        if (key == Qt::Key_Down) {
             if (pos < history.size() - 1) {
-                pos++;
-                setText(history[pos]);
+                ++pos;
+                setInputText(history[pos]);
             } else {
                 pos = history.size();
-                clear();
+                setInputText("");
             }
-        } else {
-            QLineEdit::keyPressEvent(e);
+            return;
         }
+
+        // Prevent moving the cursor before the prompt.
+        if (key == Qt::Key_Home) {
+            QTextCursor c = textCursor();
+
+            c.setPosition(inputStart,
+                (e->modifiers() & Qt::ShiftModifier)
+                    ? QTextCursor::KeepAnchor
+                    : QTextCursor::MoveAnchor);
+
+            setTextCursor(c);
+            return;
+        }
+
+        if (key == Qt::Key_Left) {
+            if (textCursor().position() <= inputStart)
+                return;
+
+            QPlainTextEdit::keyPressEvent(e);
+            return;
+        }
+
+        if (key == Qt::Key_Right || key == Qt::Key_End ||
+            key == Qt::Key_PageUp || key == Qt::Key_PageDown) {
+
+            QPlainTextEdit::keyPressEvent(e);
+            return;
+        }
+
+        // Prevent deleting the prompt.
+        if (key == Qt::Key_Backspace) {
+            QTextCursor c = textCursor();
+
+            if (!c.hasSelection() && c.position() <= inputStart)
+                return;
+
+            if (c.hasSelection() &&
+                qMin(c.position(), c.anchor()) < inputStart)
+                return;
+
+            QPlainTextEdit::keyPressEvent(e);
+            return;
+        }
+
+        if (key == Qt::Key_Delete) {
+            QTextCursor c = textCursor();
+
+            if (qMin(c.position(), c.anchor()) < inputStart)
+                return;
+
+            QPlainTextEdit::keyPressEvent(e);
+            return;
+        }
+
+        // Typing in previous output jumps to the current input line.
+        if (!e->text().isEmpty() || (ctrl && key == Qt::Key_V)) {
+            QTextCursor c = textCursor();
+
+            if (c.position() < inputStart || c.anchor() < inputStart)
+                moveCursor(QTextCursor::End);
+
+            setCurrentCharFormat(inputFormat);
+        }
+
+        QPlainTextEdit::keyPressEvent(e);
     }
-private: 
+
+    // Pasted text always becomes a single line.
+    void insertFromMimeData(const QMimeData *source) override {
+        if (locked)
+            return;
+
+        QTextCursor c = textCursor();
+
+        if (c.position() < inputStart || c.anchor() < inputStart)
+            moveCursor(QTextCursor::End);
+
+        QString text = source->text();
+
+        text.replace('\n', ' ').replace('\r', ' ');
+
+        setCurrentCharFormat(inputFormat);
+        insertPlainText(text);
+    }
+
+private:
     QStringList history;
     int pos = 0;
+    int inputStart = 0;
+    bool locked = false;
+    QTextCharFormat inputFormat;
 };
 
-// One terminal session: output area, input row and its own ShellRunner.
-// Each tab will hold one of these.
+// One terminal session: a TerminalView plus its own ShellRunner.
 class TerminalSession : public QWidget {
 public:
     explicit TerminalSession(QWidget *parent = nullptr) : QWidget(parent) {
@@ -75,117 +284,116 @@ public:
         layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(0);
 
-        // Output area (read-only; displayed in a monospace font)
-        output = new QPlainTextEdit;
-        output->setReadOnly(true);
-        output->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-
-        // Input row
-        QFrame *inputBar = new QFrame;
-        inputBar->setObjectName("cardFooter");
-        QHBoxLayout *inputRow = new QHBoxLayout(inputBar);
-        inputRow->setContentsMargins(24, 12, 24, 12);
-        input = new HistoryLineEdit;
-        input->setPlaceholderText("Type a command, e.g. echo hello");
-        input->setObjectName("terminalInput");
-        QLabel *promptLabel = new QLabel;
-        promptLabel->setObjectName("prompt");
-
-        inputRow->addWidget(promptLabel);
-        inputRow->addWidget(input, 1);
-
-        layout->addWidget(output, 1);
-        layout->addWidget(inputBar);
+        view = new TerminalView;
+        layout->addWidget(view);
 
         shell = new ShellRunner(this);
-        // Builds the prompt text from the current folder, e.g. [guest@kernelforge debug]$
-        auto promptText = [this]() -> QString {
-            QDir dir(shell->currentDir());
-            QString name = dir.dirName();
-            if (name.isEmpty()) {
-                name = QDir::toNativeSeparators(dir.path()); // A drive root like C:
-            }
-            if (name.length() > 20) {
-                name = "..." + name.right(17); // Keep the end of long names
-            }
-            return QString("[guest@kernelforge %1]$").arg(name);
+
+        view->appendText(
+            "KernelForge terminal. Type a command and press Enter.\n",
+            dimColor
+        );
+
+        view->showPrompt(promptText());
+
+        QObject::connect(shell, &ShellRunner::outputReceived,
+                         this, [this](const QString &text) {
+            view->appendText(text, resultColor);
+        });
+
+        QObject::connect(shell, &ShellRunner::errorReceived,
+                         this, [this](const QString &text) {
+            view->appendText(text, errorColor);
+        });
+
+        QObject::connect(shell, &ShellRunner::finished,
+                         this, [this](int code) {
+            view->appendText(
+                QString("\n[finished, exit code %1]\n").arg(code),
+                dimColor
+            );
+            view->showPrompt(promptText());
+        });
+
+        view->onCommand = [this](const QString &raw) {
+            runCommand(raw);
         };
-        promptLabel->setText(promptText());
 
-        // Colors for the different kinds of text
-        const QColor promptColor(62, 207, 142);
-        const QColor commandColor(242, 242, 242);
-        const QColor resultColor(190, 190, 198);
-        const QColor errorColor(255, 123, 114);
-        const QColor dimColor(107, 107, 115);
+        view->onInterrupt = [this]() {
+            view->appendText("^C\n", dimColor);
 
-        // Append colored text at the end without forcing a new line (needed for streaming).
-        auto appendColored = [this](const QString &text, const QColor &color) {
-            QTextCursor cursor = output->textCursor();
-            cursor.movePosition(QTextCursor::End);
-            QTextCharFormat format;
-            format.setForeground(color);
-            cursor.insertText(text, format);
-            output->setTextCursor(cursor);
-            output->ensureCursorVisible();
-        };
-
-        appendColored("KernelForge terminal. Type a command and press Enter.", dimColor);
-
-        QObject::connect(shell, &ShellRunner::outputReceived, this, [=](const QString &text) {
-            appendColored(text, resultColor);
-        });
-        QObject::connect(shell, &ShellRunner::errorReceived, this, [=](const QString &text) {
-            appendColored(text, errorColor);
-        });
-        QObject::connect(shell, &ShellRunner::finished, this, [=](int code) {
-            appendColored(QString("\n[finished, exit code %1]\n").arg(code), dimColor);
-            promptLabel->setText(promptText());
-        });
-
-        auto submit = [=]() {
-            input->setFocus();
-            QString cmd = input->text().trimmed();
-            if (cmd.isEmpty()) return;
-            if (cmd == "clear" || cmd == "cls") {
-                input->remember(cmd);
-                input->clear();
-                output->clear();
-                return;
-            }
             if (shell->isRunning()) {
-                appendColored("\n[a command is still running]\n", dimColor);
-                return;
-            }
-            appendColored("\n" + promptText() + " ", promptColor);
-            appendColored(cmd + "\n", commandColor);
-            input->remember(cmd);
-            input->clear();
-            shell->start(cmd);
-        };
-
-        QObject::connect(input, &QLineEdit::returnPressed, this, submit);
-        // Add the Ctrl+C handler right after that returnPressed connect:
-        input->onInterrupt = [=]() {
-            if (shell->isRunning()) {
-                appendColored("^C\n", dimColor);
                 shell->cancel();
             } else {
-                input->clear(); // Nothing running: Just clear the typed text
+                view->showPrompt(promptText());
             }
         };
     }
 
-    // Things the tab bar needs from a session
-    void clearOutput() { output->clear(); }
-    QString allText() const { return output->toPlainText(); }
-    void cancelRunning() { if (shell->isRunning()) shell->cancel(); }
-    void focusInput() { input->setFocus(); }
+    // Functions used by the tab management.
+    void clearOutput() {
+        view->clear();
+
+        if (!shell->isRunning())
+            view->showPrompt(promptText());
+    }
+
+    QString allText() const {
+        return view->toPlainText();
+    }
+
+    void cancelRunning() {
+        if (shell->isRunning())
+            shell->cancel();
+    }
+
+    void focusInput() {
+        view->setFocus();
+    }
 
 private:
-    QPlainTextEdit *output;
-    HistoryLineEdit *input;
+    // Builds the prompt using the current folder.
+    QString promptText() const {
+        QDir dir(shell->currentDir());
+        QString name = dir.dirName();
+
+        if (name.isEmpty()) {
+            name = QDir::toNativeSeparators(dir.path());
+        }
+
+        if (name.length() > 20) {
+            name = "..." + name.right(17);
+        }
+
+        return QString("[guest@kernelforge %1]$").arg(name);
+    }
+
+    // Handles submitted commands.
+    void runCommand(const QString &raw) {
+        const QString cmd = raw.trimmed();
+
+        if (cmd.isEmpty()) {
+            view->showPrompt(promptText());
+            return;
+        }
+
+        view->remember(cmd);
+
+        if (cmd == "clear" || cmd == "cls") {
+            view->clear();
+            view->showPrompt(promptText());
+            return;
+        }
+
+        shell->start(cmd);
+    }
+
+    TerminalView *view;
     ShellRunner *shell;
+
+    const QColor resultColor{190, 190, 198};
+    const QColor errorColor{255, 123, 114};
+    const QColor dimColor{107, 107, 115};
 };
  
 QWidget *createTerminalPage() {

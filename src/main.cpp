@@ -91,8 +91,8 @@ int main(int argc, char *argv[]) {
         QMessageBox::information(&window, "Help",
         "<b>Terminal</b><br>"
         "Type a command and press Enter. Up and Down browse earlier commands. "
-        "cd changes the folder. Cancel stops a running command. "
-        "Clear (or typing cls) empties the screen, and Copy copies the output.<br><br>"
+        "cd changes the folder. Ctrl+C stops a running command. "
+        "Clear and Copy all are in the menu next to the + button.<br><br>"
         "<b>Memory Manager</b><br>"
         "Enter page numbers separated by spaces, choose the number of frames and an algorithm "
         "(FIFO, LRU, Optimal or Clock). Run shows every step at once, Next shows one step per click, "

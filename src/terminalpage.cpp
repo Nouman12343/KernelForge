@@ -4,6 +4,7 @@
 #include <QVBoxLayout>
 #include <QKeyEvent>
 #include <QGuiApplication>
+#include <functional>
 #include <QFrame>
 #include <QTextCharFormat>
 #include <QColor>
@@ -28,6 +29,7 @@
 // An input box that remembers previous commands, which you can browse using the Up and Down arrow keys.
 class HistoryLineEdit : public QLineEdit {
 public:
+    std::function<void()> onInterrupt; // Called when Ctrl+C is pressed
     void remember(const QString &cmd) {
         if (history.isEmpty() || history.last() != cmd) {
             history << cmd;
@@ -36,6 +38,12 @@ public:
     }
 protected:
     void keyPressEvent(QKeyEvent *e) override {
+        if (e->key() == Qt::Key_C && (e->modifiers() & Qt::ControlModifier) && !hasSelectedText()) {
+            if(onInterrupt) {
+                onInterrupt();
+            }
+            return;
+        }
         if (e->key() == Qt::Key_Up) {
             if (pos > 0) {
                 pos--;
@@ -82,15 +90,9 @@ public:
         input->setObjectName("terminalInput");
         QLabel *promptLabel = new QLabel;
         promptLabel->setObjectName("prompt");
-        QPushButton *runButton = new QPushButton("Run");
-        QPushButton *cancelButton = new QPushButton("Cancel");
-        cancelButton->setObjectName("flatButton");
-        runButton->setObjectName("runButton");
 
         inputRow->addWidget(promptLabel);
         inputRow->addWidget(input, 1);
-        inputRow->addWidget(runButton);
-        inputRow->addWidget(cancelButton);
 
         layout->addWidget(output, 1);
         layout->addWidget(inputBar);
@@ -163,14 +165,15 @@ public:
         };
 
         QObject::connect(input, &QLineEdit::returnPressed, this, submit);
-        QObject::connect(runButton, &QPushButton::clicked, this, submit);
-        QObject::connect(cancelButton, &QPushButton::clicked, this, [=]() {
+        // Add the Ctrl+C handler right after that returnPressed connect:
+        input->onInterrupt = [=]() {
             if (shell->isRunning()) {
+                appendColored("^C\n", dimColor);
                 shell->cancel();
             } else {
-                appendColored("\n[nothing to cancel]\n", dimColor);
+                input->clear(); // Nothing running: Just clear the typed text
             }
-        });
+        };
     }
 
     // Things the tab bar needs from a session
